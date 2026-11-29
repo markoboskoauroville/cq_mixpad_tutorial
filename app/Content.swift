@@ -29,6 +29,10 @@ struct Step {
     var live: String? { raw["live"] as? String }
     var wait: Double? { (raw["wait"] as? NSNumber)?.doubleValue }
     var label: String? { raw["label"] as? String }
+    // v26: one action of the hand in Ableton Live, done by content/demo/live_demo.py through Macro Recorder under the
+    // input guard while the sentence of the same step is said (Marko, 29.11.2026: "when I press play, I hear the voice
+    // and I see the mouse moving and opening what's now available in Ableton Live")
+    var demo: String? { raw["demo"] as? String }
     // a short quote from the Allen & Heath CQ User Guide and its chapter (Marko, 24.10.2026: "all parts of the
     // tutorials you learn from the manual of cq, you need to quote it so i know you quote from the manual")
     // or from a book (Marko, 24.10.2026: "please include lessons from this in the tutorial": Steve Savage's
@@ -36,6 +40,8 @@ struct Step {
     var manual: (q: String, from: String, kind: String)? {
         if let m = raw["manual"] as? [String: String], let q = m["q"] { return (q, m["from"] ?? "CQ User Guide", "manual") }
         if let m = raw["book"] as? [String: String], let q = m["q"] { return (q, m["from"] ?? "the book", "book") }
+        // v26: a short quote from FabFilter's Pro-Q 4 manual (the help files that come with the plug-in)
+        if let m = raw["proq"] as? [String: String], let q = m["q"] { return (q, m["from"] ?? "Pro-Q 4 manual", "proq") }
         return nil
     }
     // where a spoken sentence comes from: manual, measured, santoshi, knowledge
@@ -43,8 +49,9 @@ struct Step {
 
     // one line for the step list
     var line: String {
-        if let m = manual { return (m.kind == "book" ? "❝ BOOK: " : "❝ MANUAL: ") + m.q }
-        if let s = say { return "🗣 " + s }
+        if let m = manual { return (m.kind == "book" ? "❝ BOOK: " : m.kind == "proq" ? "❝ PRO-Q 4 MANUAL: " : "❝ MANUAL: ") + m.q }
+        if let s = say { return (demo != nil ? "✋ " : "🗣 ") + s }
+        if let d = demo { return "✋ Live: " + (label ?? d) }
         if let s = show { return "▦ " + (DIAGRAMS[s]?.title ?? s) + (light.isEmpty ? "" : " · " + light.joined(separator: ", ")) }
         if let i = image { return "▣ picture " + i }
         if click != nil { return "◉ click " + (app == "live" ? "in Live: " : "in MixPad: ") + (label ?? "") }

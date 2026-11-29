@@ -23,12 +23,20 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private var hold = false                // a hand check failed: pause and do the step again
     // a question to Marko, said aloud by the Mac's voice server (it is a sentence of the moment, not a lesson; made there)
     private func speak(_ text: String) {
+        guard !muted else { return }
         var r = URLRequest(url: URL(string: "http://127.0.0.1:8837/speak")!); r.httpMethod = "POST"
         r.setValue("application/json", forHTTPHeaderField: "Content-Type")
         r.httpBody = try? JSONSerialization.data(withJSONObject: ["text": "Marko, " + text])
         URLSession.shared.dataTask(with: r).resume()
     }
     @Published var problem = ""
+    // v26: a step of this run moved the hand in Live (the lesson "Voice first"): STOP, Escape and the end of the lesson
+    // close what it opened there and select the track that was selected before (live_demo.py restore)
+    var usedDemo = false
+    // the Live lesson is playing: its keys are taken even while Live is in front (DemoKeys)
+    var demoLive: Bool { playing && steps.contains(where: { $0.demo != nil }) }
+    // for silent tests only (defaults write community.auroville.cqmixpadtutorial muted -bool YES): no voice at all
+    var muted: Bool { UserDefaults.standard.bool(forKey: "muted") }
     @Published var autoNext = true          // go on to the next lesson at the end
     // the speed of the voice (Marko, 24.10.2026: "at the top of the user interface, build in the speed of the talking"):
     // AVAudioPlayer's rate keeps the pitch; the highlight follows the file's own time, so it stays on the word
@@ -71,8 +79,26 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         Task { @MainActor in await self.loop(me) }
     }
     func stop() {
-        run += 1; stopAudio(); playing = false; paused = false; Ring.shared.hide()
+        halt()
+        restoreLive()
+    }
+    // stops the run where it is (a jump to another step uses this: what the hand opened in Live stays open)
+    func halt() {
+        run += 1; stopAudio(); Demo.cancel(); playing = false; paused = false; Ring.shared.hide()
         if Live.saved != nil || !Live.soloed.isEmpty { DispatchQueue.global().async { Live.cleanup() } }
+    }
+    // what the hand opened in Live is closed again and the track selected before is selected again
+    func restoreLive() {
+        guard usedDemo else { return }
+        usedDemo = false
+        DispatchQueue.global().async {
+            let r = Demo.run("restore")
+            DispatchQueue.main.async {
+                self.log("RESTORE: " + r.1)
+                if r.0 != 0 { self.problem = r.1 }
+                Task { @MainActor in self.backToFront() }
+            }
+        }
     }
     func pauseResume() {
         guard playing else { play(); return }
@@ -98,7 +124,9 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         var l = l, s = s
         if s >= lessons[l].steps.count { if l + 1 < lessons.count { l += 1; s = 0 } else { stop(); return } }
         let was = playing
-        stop(); prepare(l, s)
+        halt()
+        if l != lesson { restoreLive() }        // leaving the Live lesson: what the hand opened there is closed
+        prepare(l, s)
         if was { play() }
     }
 
@@ -106,8 +134,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         while run == me {
             guard lessons.indices.contains(lesson) else { break }
             if step >= steps.count {
-                if autoNext && lesson + 1 < lessons.count { prepare(lesson + 1, 0); continue }
-                playing = false; Ring.shared.hide(); break
+                if autoNext && lesson + 1 < lessons.count { restoreLive(); prepare(lesson + 1, 0); continue }
+                playing = false; Ring.shared.hide(); restoreLive(); break
             }
             await doStep(steps[step], me)
             if hold {
@@ -140,10 +168,18 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         if let m = s.manual { quote = m }
         if s.say != nil { source = s.src; if s.src != "manual" && s.src != "book" && quote != nil && s.manual == nil { quote = nil } }
         if let im = s.image { image = im }
+        // v26: the hand in Live starts with the sentence, so the pointer moves while the words about it are said
+        var hand: Task<(Int32, String), Never>?
+        if let d = s.demo {
+            usedDemo = true
+            Ring.shared.show()
+            hand = Task.detached { Demo.run(d) }
+        }
         if let t = s.say {
             subtitle = t; marks = s.marks; speakTime = 0
             if let u = s.audio, let a = try? AVAudioPlayer(contentsOf: u) {
-                audio = a; a.delegate = self; a.enableRate = true; a.prepareToPlay(); a.rate = rate; a.play()
+                audio = a; a.delegate = self; a.enableRate = true; a.prepareToPlay(); a.rate = rate
+                a.volume = muted ? 0 : 1; a.play()
                 // the highlight follows the voice, every 60 ms (word-timing.md §4)
                 follow?.invalidate()
                 follow = Timer.scheduledTimer(withTimeInterval: 0.06, repeats: true) { [weak self] _ in
@@ -163,6 +199,17 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
                 if run != me { return }            // skipped while speaking: the rest of this step is not done
             } else { problem = "no voice file for this step (run tools/build_audio.py)" }
         }
+        if let h = hand {
+            let (code, line) = await h.value
+            if run != me { return }
+            log("HAND: " + line)
+            if code == 130 {
+                // Marko took over (TAKE OVER, Escape held): nothing more is touched; STOP later closes what was opened
+                problem = "You took over, so the tutorial stopped and touches nothing more. Press STOP to let it close what it opened in Live."
+                halt(); return
+            }
+            if code != 0 { problem = line.hasPrefix("CHECK:") ? line : "CHECK: " + line; hold = true; return }
+        }
         if let f = s.front { await off { Hand.front(f) }; backToFront() }
         if let p = s.point ?? s.click {
             let isClick = s.click != nil, app = s.app
@@ -181,7 +228,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
     // the tutorial's window back in front after the hand worked in another app, so his hot keys reach it
     // (MixPad and Live stay where they are, on the other screen)
-    @MainActor private func backToFront() {
+    @MainActor func backToFront() {
         NSApp.activate(ignoringOtherApps: true)
         NSApp.windows.first { $0.title.contains("CQ MixPad Tutorial") }?.makeKeyAndOrderFront(nil)
     }

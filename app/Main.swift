@@ -9,7 +9,11 @@ import AppKit
 // v22 (30.10.2026, Marko: "If permissions are not set, it needs to have text in the top right: Permissions"): PERMISSIONS
 // in amber on the first row while one is missing; a click opens that page in System Settings
 // v25 (23.11.2026): AbletonOSC moved to UDP 11010/11011, Suno Bridge owns 11000
-let VERSION = 25
+// v26 (29.11.2026): lesson 29, "Voice first": the voice-priority EQ in Live (Pro-Q 4 on GIT2, side chain from DIDI)
+// shown by the hand in Live through Macro Recorder under the input guard (Demo.swift, content/demo/live_demo.py);
+// Escape stops everything; the keys work while Live is in front; asks to update at start (Updater.swift)
+let VERSION = 26
+let APP_NAME = "CQ MixPad Tutorial (Mantra)"
 let GREEN = Color(red: 0x33/255, green: 0xD1/255, blue: 0x7A/255)
 let GREY = Color(red: 0x7A/255, green: 0x80/255, blue: 0x87/255)
 let AMBER = Color(red: 0xE8/255, green: 0xA3/255, blue: 0x3D/255)
@@ -183,7 +187,7 @@ struct MainView: View {
                 // the manual's own words, marked as such
                 if let q = p.quote {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(q.kind == "book" ? "FROM THE BOOK" : "FROM THE CQ MANUAL").font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundColor(Color(red: 0.55, green: 0.75, blue: 1.0))
+                        Text(q.kind == "book" ? "FROM THE BOOK" : q.kind == "proq" ? "FROM THE PRO-Q 4 MANUAL" : "FROM THE CQ MANUAL").font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundColor(Color(red: 0.55, green: 0.75, blue: 1.0))
                         Text("“" + q.q + "”").font(.system(size: 20, weight: .medium, design: .serif)).foregroundColor(.white)
                         Text(q.from).font(.system(size: 11, design: .monospaced)).foregroundColor(GREY)
                     }
@@ -198,6 +202,9 @@ struct MainView: View {
                     : s == "book" ? ("FROM THE BOOK: STEVE SAVAGE, MIXING AND MASTERING IN THE BOX", Color(red: 0.80, green: 0.60, blue: 1.0))
                     : s == "measured" ? ("MEASURED ON YOUR CQ", GREEN)
                     : s == "santoshi" ? ("WHAT WAS DONE FOR SANTOSHI", AMBER)
+                    : s == "proq" ? ("FROM THE PRO-Q 4 MANUAL", Color(red: 0.55, green: 0.75, blue: 1.0))
+                    : s == "set" ? ("READ IN YOUR LIVE SET, 29.11.2026", GREEN)
+                    : s == "done" ? ("WHAT WAS SET UP IN LIVE, 29.11.2026", AMBER)
                     : ("MIXING KNOWLEDGE, NOT FROM THE MANUAL", GREY)
                 Text(tag.0).font(.system(size: 10, weight: .bold, design: .monospaced)).foregroundColor(tag.1)
                     .padding(.horizontal, 8).padding(.vertical, 3).overlay(RoundedRectangle(cornerRadius: 4).stroke(tag.1, lineWidth: 1))
@@ -214,7 +221,7 @@ struct MainView: View {
                 Key(symbol: "forward.fill", label: "SKIP") { p.next() }
                 Key(symbol: "stop.fill", label: "STOP") { p.stop() }
                 Spacer()
-                Text("SPACE play/pause · ←/→ step · ↑/↓ lesson · ⌘↑/⌘↓ speed").font(.system(size: 11, design: .monospaced)).foregroundColor(GREY).padding(.trailing, 12)
+                Text("SPACE play/pause · ←/→ step · ↑/↓ lesson · ⌘↑/⌘↓ speed · ESC stop").font(.system(size: 11, design: .monospaced)).foregroundColor(GREY).padding(.trailing, 12)
                 Text(p.autoNext ? "NEXT LESSON: ON" : "NEXT LESSON: OFF").font(.system(size: 11, weight: .bold, design: .monospaced))
                     .foregroundColor(p.autoNext ? GREEN : GREY).onTapGesture { p.autoNext.toggle() }
             }
@@ -302,6 +309,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
             case 124: PLAYER.next()
             case 126: PLAYER.nextLesson()
             case 125: PLAYER.previousLesson()
+            case 53: PLAYER.stop()                  // v26: Escape stops everything (and puts Live back as it was)
             default: return e
             }
             return nil
@@ -327,6 +335,8 @@ final class Delegate: NSObject, NSApplicationDelegate {
         DistributedNotificationCenter.default().addObserver(forName: Notification.Name("community.auroville.cqtutorial.resume"), object: nil, queue: .main) { _ in
             if PLAYER.playing && PLAYER.paused { PLAYER.pauseResume(); PLAYER.log("RESUMED from outside") }
         }
+        // v26: Space, the arrows and Escape also while Live is in front during the Live lesson
+        DemoKeys.install()
         // macOS asks once for the hand; Marko answers it (never answered for him). Only when it is truly missing: a
         // permission dialog interrupts him (25.10.2026), so a launch that is already trusted asks nothing
         // v22: never at login (--login): the word PERMISSIONS waits in the window instead
@@ -340,10 +350,16 @@ final class Delegate: NSObject, NSApplicationDelegate {
             w.setFrame(screen.visibleFrame, display: true)
             floatWindows(UserDefaults.standard.bool(forKey: "onTop"))   // v24: TOP applied at launch
         }
+        // v26: asks to update at start (MANTRA_MANIFEST kits/mac-updater, update-at-start.md)
+        Updater.checkAtStart()
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { false }
     func applicationShouldHandleReopen(_ s: NSApplication, hasVisibleWindows: Bool) -> Bool { true }
-    func applicationWillTerminate(_ n: Notification) { PLAYER.stop() }
+    func applicationWillTerminate(_ n: Notification) {
+        // v26: quitting during the Live lesson still closes what the hand opened there (synchronously, before the end)
+        PLAYER.halt()
+        if PLAYER.usedDemo { PLAYER.usedDemo = false; _ = Demo.run("restore") }
+    }
 }
 
 @main struct CQMixPadTutorial: App {

@@ -56,6 +56,11 @@
    "when": "24.10.2026 09:30",
    "where": "CQ MixPad",
    "what": "Mute group 1 'MyMix' (inputs 1-10, FX1, FX2), mute group 2 'House' (House); soft key 1 = MyMix mute, 2 = House mute, 3 = Main LR compressor in/out; House fader 0 dB, muted"
+  },
+  {
+   "when": "29.11.2026 10:08",
+   "where": "Ableton Live, 01 DA BI IMEL PERJE",
+   "what": "Pro-Q 4 (VST3) on GIT2 and DIDI. GIT2: Sidechain DIDI, Post FX; preset 'Guitar makes room for Voice (DIDI)': band 1 bell 250 Hz Q 1, dynamic -3 dB, band 2 bell 3 kHz Q 0.7, -2 dB, both spectral (density 50), external side chain, threshold auto, attack/release 50 %; analyzer Post+SC. DIDI: Pro-Q 4 flat (instance list). Set not saved by Claude: saving is Marko's"
   }
  ],
  "lessons": [
@@ -2508,6 +2513,265 @@
      "say": "Sharp s sounds are usually tamed with a de-esser, a compressor that listens only to the very top. The CQ channel has none. If Tajana's s sounds sting, take a small, narrow cut with the top PEQ band, around six to eight thousand hertz, only as much as needed.",
      "src": "knowledge",
      "audio": "audio/steps/70435f142b2801c0.mp3"
+    }
+   ]
+  },
+  {
+   "title": "29. Voice first: the guitar makes room (Pro-Q 4 in Live)",
+   "image": "29.jpg",
+   "steps": [
+    {
+     "show": "d-vf-freq"
+    },
+    {
+     "demo": "preflight",
+     "label": "Live, the set, GIT2 and DIDI with Pro-Q 4, Live stopped",
+     "say": "This lesson shows how we made the voice sit in front of the guitar in your song Da bi imel perje. The hand only points, opens and closes. It changes nothing, and at the end everything is closed again.",
+     "src": "done",
+     "audio": "audio/steps/c1643c9e135dcaf7.mp3"
+    },
+    {
+     "show": "d-vf-freq",
+     "light": [
+      "a-body"
+     ]
+    },
+    {
+     "say": "First, the problem. A voice has its body between about 160 and 400 hertz, and the acoustic guitar is strong in the same place. When both play there, they cover each other, and the words get lost.",
+     "src": "knowledge",
+     "audio": "audio/steps/5adb009ae993564c.mp3"
+    },
+    {
+     "show": "d-vf-freq",
+     "light": [
+      "c-dip",
+      "n-dip"
+     ]
+    },
+    {
+     "say": "The cure is an equaliser on the guitar that listens to the voice. Only while Didi sings, the guitar dips a little, exactly where the voice needs room. When she is silent, the guitar is untouched.",
+     "src": "knowledge",
+     "audio": "audio/steps/98ba72c11facc517.mp3"
+    },
+    {
+     "show": "d-vf-flow"
+    },
+    {
+     "demo": "track GIT2",
+     "label": "track GIT2",
+     "say": "Here in Live is track four, GIT2, the guitar.",
+     "src": "set",
+     "audio": "audio/steps/a1dfdc623807a4ac.mp3"
+    },
+    {
+     "demo": "track DIDI",
+     "label": "track DIDI",
+     "say": "And here is track five, DIDI, the voice.",
+     "src": "set",
+     "audio": "audio/steps/624cee03c7d30320.mp3"
+    },
+    {
+     "demo": "select GIT2",
+     "label": "GIT2 selected: its devices below",
+     "say": "When the guitar track is selected, its devices appear at the bottom, in the Device View.",
+     "src": "set",
+     "audio": "audio/steps/fab5981f9ddeffbb.mp3"
+    },
+    {
+     "demo": "dev activator GIT2",
+     "label": "the device activator",
+     "say": "This is Pro-Q 4, FabFilter's equaliser, as a plug-in on the guitar. The round orange button is the device activator. Orange means it is on.",
+     "src": "set",
+     "audio": "audio/steps/4d2e50d4973d37b2.mp3"
+    },
+    {
+     "show": "d-vf-flow",
+     "light": [
+      "e-sc",
+      "n-didi"
+     ]
+    },
+    {
+     "demo": "dev sidechain GIT2",
+     "label": "Sidechain: DIDI",
+     "say": "Under the word Sidechain, the box says DIDI. This sends the voice into the plug-in's side chain input. The equaliser hears the voice, but the voice does not pass through the guitar.",
+     "src": "set",
+     "audio": "audio/steps/0b41f4c8f3e61787.mp3"
+    },
+    {
+     "demo": "sc-open GIT2",
+     "label": "the chooser opened, nothing chosen",
+     "say": "A click on the box shows every track that could be chosen. We only look.",
+     "src": "done",
+     "audio": "audio/steps/f793585fd1fab666.mp3"
+    },
+    {
+     "demo": "sc-close GIT2 DIDI",
+     "label": "closed again: still DIDI",
+     "say": "And we close it again without choosing. It still says DIDI.",
+     "src": "set",
+     "audio": "audio/steps/198db14ced90e6cd.mp3"
+    },
+    {
+     "demo": "dev tap GIT2",
+     "label": "Post FX",
+     "say": "Below it, Post FX means the voice is taken after its own effects, the way you hear it in the mix.",
+     "src": "set",
+     "audio": "audio/steps/88167f3735bdc9de.mp3"
+    },
+    {
+     "demo": "dev wrench GIT2",
+     "label": "the wrench",
+     "say": "This small wrench opens the plug-in's own window.",
+     "src": "set",
+     "audio": "audio/steps/de772d7dd6e8c6ac.mp3"
+    },
+    {
+     "image": "29-proq.jpg"
+    },
+    {
+     "demo": "plug-open GIT2",
+     "label": "Pro-Q 4 on GIT2 opened",
+     "say": "This is Pro-Q 4 on the guitar. Its preset is called Guitar makes room for Voice. You see two bands, a green one and a blue one, both sitting on the zero line.",
+     "src": "set",
+     "audio": "audio/steps/f2acc675e63c1e44.mp3"
+    },
+    {
+     "demo": "band GIT2 250",
+     "label": "band 1: 250 Hz, Q 1",
+     "say": "Band one, the green dot, is a bell at 250 hertz, with a Q of one. That is a wide, gentle shape over the body of the voice.",
+     "src": "set",
+     "audio": "audio/steps/0a692ab46866b0b1.mp3"
+    },
+    {
+     "proq": {
+      "q": "The dynamic range ring sets the amount of dynamic EQing for a band",
+      "from": "Pro-Q 4 manual, Dynamic EQ"
+     }
+    },
+    {
+     "demo": "pq gain GIT2 250",
+     "label": "gain 0, dynamic range -3 dB",
+     "say": "Its gain stays at zero. The red ring around the gain knob is the dynamic range, minus three decibels. So the band does nothing by itself. It cuts, at most three decibels, only when it is triggered.",
+     "src": "set",
+     "audio": "audio/steps/86b8c24d35776242.mp3"
+    },
+    {
+     "proq": {
+      "q": "triggering on the plug-in input signal, or the external side chain input",
+      "from": "Pro-Q 4 manual, Dynamic EQ"
+     }
+    },
+    {
+     "demo": "pq sidechain GIT2 250",
+     "label": "external side chain: on",
+     "say": "This blue button is the external side chain. It is lit, so the band is triggered by the voice coming in from DIDI, not by the guitar itself.",
+     "src": "set",
+     "audio": "audio/steps/00293c8783da1cf1.mp3"
+    },
+    {
+     "proq": {
+      "q": "doesn't change the gain of the whole band, but triggers on specific frequencies",
+      "from": "Pro-Q 4 manual, Spectral dynamics"
+     }
+    },
+    {
+     "demo": "pq spectral GIT2 250",
+     "label": "Spectral: on",
+     "say": "The small bar icon on top of the gain knob is Spectral, and it is on. A spectral band does not lower the whole band. It cuts only the frequencies inside it that are loud at that moment, so it is gentler.",
+     "src": "set",
+     "audio": "audio/steps/827f660a11f8dc43.mp3"
+    },
+    {
+     "demo": "pq density GIT2 250",
+     "label": "spectral density 50",
+     "say": "This slider is the spectral density, in the middle, at fifty. It sets how selective the spectral cut is.",
+     "src": "set",
+     "audio": "audio/steps/209bbc7480fbac29.mp3"
+    },
+    {
+     "proq": {
+      "q": "shown with 'A' in the threshold slider button",
+      "from": "Pro-Q 4 manual, Dynamic EQ"
+     }
+    },
+    {
+     "demo": "pq threshold GIT2 250",
+     "label": "threshold: A, automatic",
+     "say": "The letter A on the threshold slider means automatic. Pro-Q sets the threshold itself and follows the level of the voice.",
+     "src": "set",
+     "audio": "audio/steps/88920352a9e9fa66.mp3"
+    },
+    {
+     "demo": "pq attack GIT2 250",
+     "label": "attack and release 50 %",
+     "say": "Attack and release are both in the middle, at fifty percent, so the dip comes and goes smoothly with her phrases.",
+     "src": "done",
+     "audio": "audio/steps/c421cecdaa07e669.mp3"
+    },
+    {
+     "demo": "band GIT2 3000",
+     "label": "band 2: 3000 Hz, Q 0.7, -2 dB",
+     "say": "Band two, the blue dot, is a bell at three thousand hertz, with a Q of 0.7 and a dynamic range of minus two decibels, set up the same way. It makes a little room where the words are understood.",
+     "src": "set",
+     "audio": "audio/steps/e1793740c006fb96.mp3"
+    },
+    {
+     "proq": {
+      "q": "pops up automatically when you hover above the analyzer button",
+      "from": "Pro-Q 4 manual, Spectrum analyzer"
+     }
+    },
+    {
+     "demo": "analyzer GIT2",
+     "label": "Analyzer: Post + SC",
+     "say": "At the bottom, the analyzer reads Post plus SC. It draws the guitar after the equaliser and the voice from the side chain together, so you can see where they meet. Its panel opens by itself while the pointer rests on it.",
+     "src": "set",
+     "audio": "audio/steps/6a4293310f8f91f7.mp3"
+    },
+    {
+     "image": "29-instances.jpg"
+    },
+    {
+     "proq": {
+      "q": "an overview of all Pro-Q 4 instances in your session",
+      "from": "Pro-Q 4 manual, Instance List"
+     }
+    },
+    {
+     "demo": "instances-open GIT2",
+     "label": "the instance list: GIT2 and DIDI",
+     "say": "The button in the middle of the bottom bar opens the instance list. Here is GIT2 with its two bands, and DIDI, flat. Didi's Pro-Q is there only so the voice shows in this list. It does not change her sound.",
+     "src": "set",
+     "audio": "audio/steps/17a415ecbd54d88e.mp3"
+    },
+    {
+     "demo": "instances-close GIT2",
+     "label": "the list closed with its cross",
+     "say": "The cross at the top right closes the list.",
+     "src": "done",
+     "audio": "audio/steps/e0afc976d50485a7.mp3"
+    },
+    {
+     "demo": "plug-close GIT2",
+     "label": "Pro-Q 4's window closed",
+     "say": "And the wrench closes the plug-in window.",
+     "src": "done",
+     "audio": "audio/steps/450cac873514abc5.mp3"
+    },
+    {
+     "show": "d-vf-flow",
+     "light": [
+      "e-sc",
+      "n-proq"
+     ]
+    },
+    {
+     "demo": "restore",
+     "label": "Live as it was",
+     "say": "That is the whole setup. The voice talks to the guitar's equaliser through the side chain, and the guitar steps aside only while she sings. Nothing in your set was changed, and nothing was saved. Saving is yours.",
+     "src": "done",
+     "audio": "audio/steps/0d4bce19a2ea42db.mp3"
     }
    ]
   }

@@ -34,9 +34,13 @@ final class Ring {
         guard let v = win?.contentView as? RingView, v.word != word else { return }
         v.word = word; v.needsDisplay = true
     }
+    // v26: while the hand reads the screen (OCR) the ring must not cover the words: live_demo.py makes this file meanwhile
+    static let HIDE = NSHomeDirectory() + "/Library/Application Support/CQMixPadTutorial/ring.hide"
     private func follow() {
         let p = NSEvent.mouseLocation
         win?.setFrameOrigin(NSPoint(x: p.x - W / 2, y: p.y - size / 2))
+        let a: CGFloat = FileManager.default.fileExists(atPath: Ring.HIDE) ? 0 : 1
+        if win?.alphaValue != a { win?.alphaValue = a }
     }
 }
 

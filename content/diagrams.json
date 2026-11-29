@@ -2966,6 +2966,240 @@
      "text": "press keys 1 and 2 together: your mix ⇄ the house mix"
     }
    ]
+  },
+  "d-vf-freq": {
+   "title": "WHERE THEY CLASH · the guitar under the voice (20 Hz – 20 kHz)",
+   "els": [
+    {
+     "area": "a-body",
+     "x": 325,
+     "y": 80,
+     "w": 117,
+     "h": 300,
+     "label": "voice body\n160–400 Hz"
+    },
+    {
+     "area": "a-words",
+     "x": 647,
+     "y": 80,
+     "w": 116,
+     "h": 300,
+     "label": "words\n2–5 kHz"
+    },
+    {
+     "curve": "c-flat",
+     "dashed": true,
+     "points": [
+      [
+       60,
+       200
+      ],
+      [
+       940,
+       200
+      ]
+     ]
+    },
+    {
+     "curve": "c-dip",
+     "points": [
+      [
+       60,
+       200
+      ],
+      [
+       250,
+       200
+      ],
+      [
+       330,
+       228
+      ],
+      [
+       382,
+       262
+      ],
+      [
+       440,
+       230
+      ],
+      [
+       520,
+       205
+      ],
+      [
+       600,
+       214
+      ],
+      [
+       698,
+       242
+      ],
+      [
+       800,
+       214
+      ],
+      [
+       940,
+       200
+      ]
+     ]
+    },
+    {
+     "note": "n-dip1",
+     "x": 382,
+     "y": 290,
+     "text": "−3 dB"
+    },
+    {
+     "note": "n-dip2",
+     "x": 698,
+     "y": 270,
+     "text": "−2 dB"
+    },
+    {
+     "note": "f1",
+     "x": 60,
+     "y": 410,
+     "text": "20 Hz"
+    },
+    {
+     "note": "f2",
+     "x": 265,
+     "y": 410,
+     "text": "100 Hz"
+    },
+    {
+     "note": "f3",
+     "x": 382,
+     "y": 410,
+     "text": "250 Hz"
+    },
+    {
+     "note": "f4",
+     "x": 558,
+     "y": 410,
+     "text": "1 kHz"
+    },
+    {
+     "note": "f5",
+     "x": 698,
+     "y": 410,
+     "text": "3 kHz"
+    },
+    {
+     "note": "f6",
+     "x": 940,
+     "y": 410,
+     "text": "20 kHz"
+    },
+    {
+     "note": "n-legend",
+     "x": 500,
+     "y": 470,
+     "text": "green: the guitar while DIDI sings · dashed: while she is silent"
+    },
+    {
+     "note": "n-src",
+     "x": 500,
+     "y": 510,
+     "text": "the dips are drawn as set, the most they cut (Pro-Q 4 on GIT2)"
+    }
+   ]
+  },
+  "d-vf-flow": {
+   "title": "VOICE FIRST · the guitar's EQ listens to the voice",
+   "els": [
+    {
+     "node": "n-didi",
+     "x": 60,
+     "y": 70,
+     "w": 250,
+     "h": 110,
+     "text": "DIDI",
+     "sub": "track 5 · the voice"
+    },
+    {
+     "node": "n-git",
+     "x": 60,
+     "y": 330,
+     "w": 250,
+     "h": 110,
+     "text": "GIT2",
+     "sub": "track 4 · the guitar"
+    },
+    {
+     "node": "n-proq",
+     "x": 400,
+     "y": 300,
+     "w": 280,
+     "h": 170,
+     "text": "PRO-Q 4",
+     "sub": "on GIT2\n250 Hz −3 · 3 kHz −2\nonly while DIDI sings"
+    },
+    {
+     "node": "n-main",
+     "x": 770,
+     "y": 180,
+     "w": 180,
+     "h": 110,
+     "text": "MAIN",
+     "sub": "the mix"
+    },
+    {
+     "edge": "e-sc",
+     "from": [
+      250,
+      180
+     ],
+     "to": [
+      500,
+      300
+     ],
+     "dashed": true,
+     "label": "side chain · Post FX"
+    },
+    {
+     "edge": "e-git",
+     "from": [
+      310,
+      385
+     ],
+     "to": [
+      400,
+      385
+     ]
+    },
+    {
+     "edge": "e-out",
+     "from": [
+      680,
+      350
+     ],
+     "to": [
+      800,
+      290
+     ]
+    },
+    {
+     "edge": "e-voice",
+     "from": [
+      310,
+      125
+     ],
+     "to": [
+      770,
+      215
+     ],
+     "label": "the voice itself"
+    },
+    {
+     "note": "n-only",
+     "x": 500,
+     "y": 520,
+     "text": "the voice is only listened to: none of it passes through the guitar's EQ"
+    }
+   ]
   }
  }
 }
