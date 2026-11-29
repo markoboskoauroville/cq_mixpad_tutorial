@@ -28,15 +28,25 @@ enum Demo {
         p.environment = env
         let out = Pipe()
         p.standardOutput = out
-        p.standardError = FileHandle.nullDevice
+        // the guard's own words ("guard: ABORTED", ...) go to a file: they tell a takeover from a lease that ran out
+        let said = NSTemporaryDirectory() + "cqtut-guard-\(getpid()).txt"
+        FileManager.default.createFile(atPath: said, contents: nil)
+        p.standardError = FileHandle(forWritingAtPath: said) ?? FileHandle.nullDevice
         do { try p.run() } catch { return (2, "CHECK: the hand could not start (\(error.localizedDescription)).") }
         lock.lock(); current = p; lock.unlock()
         let data = out.fileHandleForReading.readDataToEndOfFile()
         p.waitUntilExit()
         lock.lock(); if current === p { current = nil }; lock.unlock()
         let last = String(decoding: data, as: UTF8.self).split(separator: "\n").last.map(String.init) ?? ""
+        let guardSaid = (try? String(contentsOfFile: said, encoding: .utf8)) ?? ""
         var code = p.terminationStatus
         if code == 3 || code == 4 { code = 2 }               // no guard, or queued too long behind another holder
+        // v27: 130 only when Marko took over (TAKE OVER, Escape held). On 29.11.2026 a permission question in front
+        // held the first step until the guard's 90 s cap, and the tutorial wrongly said "You took over".
+        let tookOver = guardSaid.contains("ABORTED") || last.hasPrefix("ABORTED")
+        if (code == 130 || p.terminationReason == .uncaughtSignal) && !tookOver {
+            return (2, "CHECK: the hand did not finish in time. Is a dialog or a permission question in front? Answer it, then press PLAY.")
+        }
         if p.terminationReason == .uncaughtSignal { code = 130 }
         return (code, last.isEmpty ? "CHECK: the hand gave no answer (exit \(p.terminationStatus))." : last)
     }

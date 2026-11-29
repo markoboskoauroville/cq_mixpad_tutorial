@@ -87,7 +87,12 @@ def macro(*a, timeout=60):
 
 
 def osa(script):
-    return subprocess.run(["osascript", "-e", script], capture_output=True, text=True).stdout.strip()
+    # the first run from the tutorial asks macOS for "control System Events" (Automation): that question waits for
+    # Marko; never wait for it silently (29.11.2026: the first test hung until the guard's 90 s cap)
+    try:
+        return subprocess.run(["osascript", "-e", script], capture_output=True, text=True, timeout=12).stdout.strip()
+    except subprocess.TimeoutExpired:
+        check("macOS is asking a permission (CQ MixPad Tutorial and System Events). Please answer it, then press PLAY.")
 
 
 def frontmost():

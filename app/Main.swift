@@ -12,7 +12,9 @@ import AppKit
 // v26 (29.11.2026): lesson 29, "Voice first": the voice-priority EQ in Live (Pro-Q 4 on GIT2, side chain from DIDI)
 // shown by the hand in Live through Macro Recorder under the input guard (Demo.swift, content/demo/live_demo.py);
 // Escape stops everything; the keys work while Live is in front; asks to update at start (Updater.swift)
-let VERSION = 26
+// v27 (29.11.2026): a step held up by a dialog says so (CHECK), "You took over" only when the guard says ABORTED;
+// the hand never waits silently for macOS's Automation question
+let VERSION = 27
 let APP_NAME = "CQ MixPad Tutorial (Mantra)"
 let GREEN = Color(red: 0x33/255, green: 0xD1/255, blue: 0x7A/255)
 let GREY = Color(red: 0x7A/255, green: 0x80/255, blue: 0x87/255)
