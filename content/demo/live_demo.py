@@ -202,20 +202,27 @@ def png_pixels(path):
     return w, h, rows
 
 
-def title_buttons(left, ty):
+def title_buttons(left, ty, k=1.0):
     """the round buttons of a device's title bar, found by their colour (not by a guessed distance: on 29.11.2026 a
     click 8 points off opened the parameter panel instead of the plug-in window). Returns the screen x of the orange
     activator and of each dark round button to its right, left to right."""
-    x0, y0, W, H = max(0, int(left) - 12), int(ty) - 9, 140, 18
+    x0, y0, W, H = max(0, int(left) - 12), int(ty - 14 * k), int(140 * k), int(28 * k)
     f = SUPPORT + "/titlebar.png"
     macro("capture-rect", "%d,%d,%d,%d" % (x0, y0, W, H), f)
     try:
         w, h, rows = png_pixels(f)
     except Exception:
-        return None, []
+        return None, [], None
     k = w / float(W)
+    # the row of the buttons: where the orange activator is (the capture is taller than the bar, so a wrong guess
+    # of the bar's height does not matter)
+    oy = [y for y in range(h) for x in range(min(w, int(40 * k))) if rows[y][x][0] > 200 and 110 < rows[y][x][1] < 200 and rows[y][x][2] < 110]
+    if not oy:
+        return None, [], None
+    mid = (min(oy) + max(oy)) // 2
+    band = range(max(0, mid - int(6 * w / W)), min(h, mid + int(6 * w / W) + 1))
     def blobs(test):
-        cols = [sum(1 for y in range(h) if test(rows[y][x])) for x in range(w)]
+        cols = [sum(1 for y in band if test(rows[y][x])) for x in range(w)]
         out, start = [], None
         for x, n in enumerate(cols + [0]):
             if n >= 3 * k and start is None: start = x
@@ -226,10 +233,10 @@ def title_buttons(left, ty):
     orange = blobs(lambda p: p[0] > 200 and 110 < p[1] < 200 and p[2] < 110)
     dark = blobs(lambda p: max(p) < 48)          # the round buttons are filled near-black (25-37), the bar is 61+
     if not orange:
-        return None, []
+        return None, [], None
     # the wrench is orange while the plug-in window is open, dark while closed: every round button counts
     rest = sorted([b for b in dark if b > orange[0] + 4] + orange[1:])
-    return orange[0], rest
+    return orange[0], rest, y0 + mid / (h / float(H))
 
 
 def osc():
@@ -270,9 +277,10 @@ def headers(st):
     x, y, w, h = main_window()
     found = {}
     for it in ocr(x + int(w * 0.84), y + 60, int(w * 0.16), int(h * 0.45)):
-        # the header reads "• GIT2" (its track activator in front, sometimes a | after): the name alone is the key
-        t = re.sub(r"^[^A-Za-z0-9]+|[^A-Za-z0-9]+$", "", it["text"].strip())
-        found.setdefault(t, (it["cx"], it["cy"]))
+        # the header reads "• GIT2", "D GIT2" or "1 SCRATCH" (OCR reads the track activator in front as a dot, a D or a
+        # 1; 29.11.2026) and sometimes "DIDI|": every word of it is a key, the track name is one of them
+        for word in re.findall(r"[A-Za-z0-9][A-Za-z0-9-]*", it["text"]):
+            found.setdefault(word, (it["cx"], it["cy"]))
     st["headers"] = found
     return found
 
@@ -295,8 +303,8 @@ def device(st, name, fresh=False):
     items = ocr(x, y + h - 300, 640, 260)
     for i, it in enumerate(items):
         if it["text"].strip() == "Sidechain":
-            r = it["h"] / 11.0                               # Live's zoom: the word is 10-11 points high at 100 %
-            k = 1.0 if 0.8 <= r <= 1.3 else max(0.8, min(2.0, r))
+            # Live's zoom: the word is 8-11 points high at 100 % (OCR's box jitters), clearly more only when zoomed
+            k = 1.0 if it["h"] < 15 else min(2.0, it["h"] / 10.0)
             box = next((b for b in items[i + 1:] if b["cy"] > it["cy"] + 5), None)
             tap = next((b for b in items if b["text"].strip() in ("Pre FX", "Post FX", "Post Mixer")), None)
             d = {"left": it["x"], "cy": it["cy"], "k": k, "win": [x, y, w, h],
@@ -334,11 +342,11 @@ def ensure_selected(st, name):
 def dev_point(d, part):
     k, left, top = d["k"], d["left"], d["cy"] - 18 * d["k"]   # the device's title bar is 18 points above "Sidechain"
     if part in ("activator", "fold", "wrench", "title"):
-        act, buttons = title_buttons(left, top)
+        act, buttons, y = title_buttons(left, top, k)
         if act is None or len(buttons) < 2:
             return None
         # left to right: the activator (orange), the fold triangle, the wrench (the plug-in window), then the name
-        return {"activator": act, "fold": buttons[0], "wrench": buttons[1], "title": buttons[1] + 26 * k}[part], top
+        return {"activator": act, "fold": buttons[0], "wrench": buttons[1], "title": buttons[1] + 26 * k}[part], y
     if part == "sidechain" and d["box"]:
         return d["box"][0], d["box"][1]
     if part == "tap" and d["tap"]:
@@ -475,6 +483,10 @@ def cal(st, name):
     c = st.get("cal", {}).get(name)
     pw = plugin_window(name)
     if not pw:
+        # a jump straight to a later step (→ in the tutorial): the window is opened first, as the lesson would have
+        act_plug_open(st, name)
+        pw = plugin_window(name)
+    if not pw:
         check("Pro-Q 4's window on %s is not open (it shows only while Live is in front)." % name)
     if not c or c["win"][2:] != list(pw)[2:]:
         c = calibrate(st, name)
@@ -512,9 +524,11 @@ PANEL = {"gain": (0, -46), "spectral": (0, -98), "bypass": (-30, -93), "clear": 
          "density": (123, -68), "attack": (100, -29), "release": (145, -29)}
 
 
-def act_pq(st, part, name):
+def act_pq(st, part, name, hz=None):
     front()
     c, (wx, wy, ww, wh) = cal(st, name)
+    if hz and (str((st.get("band") or {}).get("hz")) != str(hz) or not st.get("panel")):
+        act_band(st, name, hz)                               # the band this step talks about, selected first
     pn = st.get("panel")
     if not pn or "GAIN" not in pn:
         check("No band of Pro-Q 4 is selected on %s." % name)
@@ -551,9 +565,10 @@ def act_instances_open(st, name):
         check("I cannot find the instance button (%s) in Pro-Q 4's bottom bar." % name)
     click(st, wx + c["bar"][name][0], wy + c["bar"][name][1])
     st["instances"] = name
-    seen = [re.sub(r"^[^A-Za-z0-9]+|[^A-Za-z0-9]+$", "", it["text"].strip()) for it in ocr(wx, wy + 60, int(ww * 0.4), wh - 60)]
+    time.sleep(0.6)                                          # the list draws itself first
+    seen = [w for it in ocr(wx, wy + 60, int(ww * 0.4), wh - 60) for w in re.findall(r"[A-Z0-9][A-Za-z0-9-]+", it["text"])]
     save(st)
-    return "OK the instance list is open; it shows: %s" % ", ".join(t for t in seen if re.fullmatch(r"[A-Z0-9][A-Za-z0-9 -]{1,20}", t) and t not in ("Help", "Search"))
+    return "OK the instance list is open; it shows: %s" % ", ".join(t for t in seen if t not in ("Help", "Search"))
 
 
 def act_instances_close(st, name):
@@ -678,7 +693,7 @@ def main():
         elif act == "band":
             msg = act_band(st, a[1], a[2])
         elif act == "pq":
-            msg = act_pq(st, a[1], a[2])
+            msg = act_pq(st, a[1], a[2], a[3] if len(a) > 3 else None)
         elif act == "analyzer":
             msg = act_analyzer(st, a[1])
         elif act == "instances-open":
