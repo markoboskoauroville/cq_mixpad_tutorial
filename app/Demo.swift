@@ -61,41 +61,39 @@ enum Demo {
 // THE KEYS WHILE LIVE IS IN FRONT (v26): during the lesson Live must stay in front, so the tutorial's own window does
 // not have the keyboard. While that lesson plays, Space, the arrows and Escape (no modifier) are taken by the tutorial
 // before any other app sees them: Space must never reach Live (it would start his song). Escape stops everything.
+// v29 (15.12.2026, MANTRA_MANIFEST modules/input-taps.md): its own thread, and on ONLY while that lesson plays and another
+// app is in front (`follow`); until v28 every key of the Mac passed through the main thread as long as the app was open.
 enum DemoKeys {
-    static var tap: CFMachPort?
-
-    static func install() {
-        guard tap == nil, AXIsProcessTrusted() else { return }
-        let mask = CGEventMask(1 << CGEventType.keyDown.rawValue)
-        tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
-                                eventsOfInterest: mask, callback: { _, type, event, _ in
-            if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-                if let t = DemoKeys.tap { CGEvent.tapEnable(tap: t, enable: true) }
-                return Unmanaged.passUnretained(event)
-            }
-            // only while the Live lesson plays and another app (Live) is in front; in its own window the keys are local
-            guard type == .keyDown, PLAYER.demoLive, !NSRunningApplication.current.isActive else { return Unmanaged.passUnretained(event) }
-            let mods = event.flags.intersection([.maskCommand, .maskAlternate, .maskControl, .maskShift])
-            guard mods.isEmpty else { return Unmanaged.passUnretained(event) }
-            let code = event.getIntegerValueField(.keyboardEventKeycode)
-            let again = event.getIntegerValueField(.keyboardEventAutorepeat) != 0
-            let act: (() -> Void)?
-            switch code {
-            case 49: act = { PLAYER.pauseResume() }
-            case 123: act = { PLAYER.previous() }
-            case 124: act = { PLAYER.next() }
-            case 126: act = { PLAYER.nextLesson() }
-            case 125: act = { PLAYER.previousLesson() }
-            case 53: act = { PLAYER.log("ESCAPE: stopped by Marko"); PLAYER.stop() }
-            default: act = nil
-            }
-            guard let a = act else { return Unmanaged.passUnretained(event) }
-            if !again { DispatchQueue.main.async(execute: a) }
-            return nil
-        }, userInfo: nil)
-        if let t = tap {
-            CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, t, 0), .commonModes)
-            CGEvent.tapEnable(tap: t, enable: true)
+    private static var watch: Timer?
+    private static let tap = TapGuard("cq tutorial keys", types: [.keyDown], log: { NSLog("[tap] %@", $0) }) { _, event in
+        guard event.flags.intersection([.maskCommand, .maskAlternate, .maskControl, .maskShift]).isEmpty else { return false }
+        let code = event.getIntegerValueField(.keyboardEventKeycode)
+        guard [49, 123, 124, 125, 126, 53].contains(code) else { return false }
+        if event.getIntegerValueField(.keyboardEventAutorepeat) == 0 { DispatchQueue.main.async { act(code) } }
+        return true
+    }
+    private static func act(_ code: Int64) {
+        switch code {
+        case 49: PLAYER.pauseResume()
+        case 123: PLAYER.previous()
+        case 124: PLAYER.next()
+        case 126: PLAYER.nextLesson()
+        case 125: PLAYER.previousLesson()
+        default: PLAYER.log("ESCAPE: stopped by Marko"); PLAYER.stop()
         }
+        follow()
+    }
+    /// main thread: at the start, and looked at five times a second
+    static func install() {
+        if watch == nil {
+            let t = Timer(timeInterval: 0.2, repeats: true) { _ in follow() }
+            RunLoop.main.add(t, forMode: .common); watch = t
+        }
+        follow()
+    }
+    private static func follow() {
+        let want = PLAYER.demoLive && !NSRunningApplication.current.isActive
+        if want && !tap.made && AXIsProcessTrusted() { tap.start() }
+        if tap.made { tap.enable(want) }
     }
 }

@@ -16,7 +16,7 @@ import AppKit
 // the hand never waits silently for macOS's Automation question
 // v28 (29.11.2026): the hand finds the track names as OCR reads them ("D GIT2"), the device's buttons by their row of
 // colour (not by the word's height), and a jump to a later step opens what it needs first
-let VERSION = 28
+let VERSION = 29
 let APP_NAME = "CQ MixPad Tutorial (Mantra)"
 let GREEN = Color(red: 0x33/255, green: 0xD1/255, blue: 0x7A/255)
 let GREY = Color(red: 0x7A/255, green: 0x80/255, blue: 0x87/255)
